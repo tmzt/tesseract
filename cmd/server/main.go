@@ -11,23 +11,23 @@ import (
 	"os"
 	"strings"
 
-	configpkg "tesseract/cmd/config"
-
 	"gopkg.in/yaml.v3"
+
+	"tesseract/configs"
 )
 
 type ProxyMap struct {
 	Http map[string]*url.URL
-	Tcp  map[string]configpkg.TcpServerEndpoint
+	Tcp  map[string]configs.TcpServerEndpoint
 }
 
-var serverConfig *configpkg.ServerConfig
+var serverConfig *configs.ServerConfig
 var proxyMap *ProxyMap
 
-func configToProxyMap(c *configpkg.ServerConfig) *ProxyMap {
+func configToProxyMap(c *configs.ServerConfig) *ProxyMap {
 	proxyMap := &ProxyMap{
 		Http: make(map[string]*url.URL),
-		Tcp:  make(map[string]configpkg.TcpServerEndpoint),
+		Tcp:  make(map[string]configs.TcpServerEndpoint),
 	}
 
 	// Populate HTTP endpoints
@@ -58,7 +58,7 @@ func loadAndSetServerConfig(configPath string) {
 		log.Fatalf("Failed to load config from %s: %v", configPath, err)
 	}
 
-	var config configpkg.ServerConfig
+	var config configs.ServerConfig
 	err = yaml.Unmarshal(data, &config)
 	if err != nil {
 		log.Fatalf("Failed to parse config from %s: %v", configPath, err)

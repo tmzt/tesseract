@@ -1,27 +1,19 @@
 package config
 
-import "fmt"
-
-type HttpServerEndpoint struct {
-	Prefix *string `json:"prefix," yaml:"prefix"`
-	URL    *string `json:"url," yaml:"url"`
-}
-
-type TcpServerEndpoint struct {
-	Host         string  `json:"host," yaml:"host"`
-	Port         int     `json:"port," yaml:"port"`
-	ConnectToken *string `json:"connect_token," yaml:"connect_token"`
-	ECPublicKey  *string `json:"ec_public_key," yaml:"ec_public_key"`
-}
-
-type ServerConfig struct {
-	HttpEndpoints []HttpServerEndpoint `json:"http_endpoints," yaml:"http_endpoints"`
-	TcpEndpoints  []TcpServerEndpoint  `json:"tcp_endpoints," yaml:"tcp_endpoints"`
-}
+import (
+	"fmt"
+	"tesseract/configs"
+)
 
 type ServerConfigOperations struct{}
 
-func (s *ServerConfigOperations) Validate(config *ServerConfig) error {
+// func NewServerConfigOperations(keyOps common.KeyOperations) *ServerConfigOperations {
+// 	return &ServerConfigOperations{
+// 		keyOps: keyOps,
+// 	}
+// }
+
+func (s *ServerConfigOperations) Validate(config *configs.ServerConfig) error {
 	if len(config.HttpEndpoints) == 0 && len(config.TcpEndpoints) == 0 {
 		return fmt.Errorf("no endpoints defined")
 	}
@@ -52,9 +44,9 @@ func (s *ServerConfigOperations) Validate(config *ServerConfig) error {
 	return nil
 }
 
-func (s *ServerConfigOperations) NewDefaultConfig() *ServerConfig {
-	return &ServerConfig{
-		HttpEndpoints: []HttpServerEndpoint{
+func (s *ServerConfigOperations) NewDefaultConfig() *configs.ServerConfig {
+	return &configs.ServerConfig{
+		HttpEndpoints: []configs.HttpServerEndpoint{
 			{
 				Prefix: strPtr("/api/v1"),
 				URL:    strPtr("http://localhost:8081"),
@@ -68,7 +60,7 @@ func (s *ServerConfigOperations) NewDefaultConfig() *ServerConfig {
 				URL:    strPtr("http://localhost:3000"),
 			},
 		},
-		TcpEndpoints: []TcpServerEndpoint{
+		TcpEndpoints: []configs.TcpServerEndpoint{
 			{
 				Host:         "localhost",
 				Port:         22,

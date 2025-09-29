@@ -33,8 +33,8 @@ func SaveConfig[T any](filename string, config *T) error {
 	return os.WriteFile(filename, data, 0644)
 }
 
-// ConfigExists checks if a config file exists
-func ConfigExists(filename string) bool {
+// FileExists checks if a config file exists
+func FileExists(filename string) bool {
 	_, err := os.Stat(filename)
 	return err == nil
 }

@@ -14,6 +14,16 @@ type ConfigOperations[T any] interface {
 	NewDefaultConfig() *T
 }
 
+type ConfigCommands struct {
+	keyOps common.KeyOperations
+}
+
+func NewConfigCommands(keyOps common.KeyOperations) *ConfigCommands {
+	return &ConfigCommands{
+		keyOps: keyOps,
+	}
+}
+
 func makeConfigSubcommand[T any](name, shortName, defaultFilename string, ops ConfigOperations[T]) *cli.Command {
 	return &cli.Command{
 		Name:    name,
@@ -51,7 +61,7 @@ func makeConfigGenerateSubcommand[T any](cmdName, name, shortName, defaultFilena
 
 			config := ops.NewDefaultConfig()
 
-			if common.ConfigExists(filename) && !ctx.Bool("force") {
+			if common.FileExists(filename) && !ctx.Bool("force") {
 				log.Fatalf("Config file %s already exists. Use --force to overwrite.", filename)
 			}
 
@@ -95,7 +105,7 @@ func makeConfigValidateSubcommand[T any](cmdName, name, cmdAlias, defaultFilenam
 }
 
 // ConfigCommand returns the urfave/cli Command for the config subcommand tree
-func ConfigCommand() *cli.Command {
+func ConfigCommand(keyOps common.KeyOperations) *cli.Command {
 	serverConfigOps := &ServerConfigOperations{}
 	clientConfigOps := &ClientConfigOperations{}
 	securityConfigOps := &SecurityConfigOperations{}

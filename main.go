@@ -3,12 +3,16 @@ package main
 import (
 	"log"
 	"os"
+	"time"
 
 	"github.com/urfave/cli/v2"
 
 	clientcmd "tesseract/cmd/client"
 	configcmd "tesseract/cmd/config"
 	servercmd "tesseract/cmd/server"
+	"tesseract/configs"
+
+	"tesseract/crypto"
 )
 
 /// Tesseract Proxy - Implements a standard reverse proxy which exposes multiple
@@ -19,6 +23,12 @@ import (
 /// public endpoint, without requiring direct access to the backend services.
 
 func main() {
+
+	defaultSecurityConfig := &configs.SecurityConfig{
+		TokenExpiration: 1 * time.Hour,
+	}
+	defaultKeyOps := crypto.NewStandardKeyOperations(defaultSecurityConfig)
+
 	app := &cli.App{
 		Name:  "tesseract",
 		Usage: "A reverse proxy with tunneling support",
@@ -80,7 +90,7 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					return clientcmd.Main(args)
 				},
 			},
-			configcmd.ConfigCommand(),
+			configcmd.ConfigCommand(defaultKeyOps),
 		},
 	}
 

@@ -1,28 +1,23 @@
 package config
 
-type ClientEndpoint struct {
-	ConnectToken  string `json:"connect_token," yaml:"connect_token"`
-	AutoReconnect bool   `json:"auto_reconnect," yaml:"auto_reconnect"`
-	LocalPort     int    `json:"local_port," yaml:"local_port"`
-}
-
-type ClientConfig struct {
-	Endpoints        []ClientEndpoint `json:"endpoints," yaml:"endpoints"`
-	ServerEndpoint   string           `json:"server_endpoint," yaml:"server_endpoint"`
-	AutoReconnectAll bool             `json:"auto_reconnect_all," yaml:"auto_reconnect_all"`
-	RetryInterval    int              `json:"retry_interval," yaml:"retry_interval"` // seconds
-}
+import "tesseract/configs"
 
 type ClientConfigOperations struct{}
 
-func (cco *ClientConfigOperations) Validate(config *ClientConfig) error {
+// func NewClientConfigOperations(keyOps common.KeyOperations) *ClientConfigOperations {
+// 	return &ClientConfigOperations{
+// 		keyOps: keyOps,
+// 	}
+// }
+
+func (cco *ClientConfigOperations) Validate(config *configs.ClientConfig) error {
 	// Add validation logic if needed
 	return nil
 }
 
-func (cco *ClientConfigOperations) NewDefaultConfig() *ClientConfig {
-	return &ClientConfig{
-		Endpoints: []ClientEndpoint{
+func (cco *ClientConfigOperations) NewDefaultConfig() *configs.ClientConfig {
+	return &configs.ClientConfig{
+		Endpoints: []configs.ClientEndpoint{
 			{
 				ConnectToken:  "ssh-production",
 				AutoReconnect: true,
