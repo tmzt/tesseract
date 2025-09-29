@@ -2,8 +2,7 @@ package config
 
 import (
 	"log"
-	"tesseract/configs"
-	"tesseract/crypto"
+	"tesseract/common"
 	"time"
 )
 
@@ -15,19 +14,19 @@ type SecurityConfigOperations struct{}
 // 	}
 // }
 
-func (sco *SecurityConfigOperations) Validate(config *configs.SecurityConfig) error {
+func (sco *SecurityConfigOperations) Validate(config *common.SecurityConfig) error {
 	// if config.TokenExpiration <= 0 {
 	// 	return fmt.Errorf("token_expiration must be positive, got %d", config.TokenExpiration)
 	// }
 	return nil
 }
 
-func (sco *SecurityConfigOperations) NewDefaultConfig() *configs.SecurityConfig {
-	res := &configs.SecurityConfig{
+func (sco *SecurityConfigOperations) NewDefaultConfig() *common.SecurityConfig {
+	res := &common.SecurityConfig{
 		TokenExpiration: 3600 * time.Second,
 	}
 
-	key, err := crypto.GenerateKey()
+	key, err := common.GenerateKey()
 	if err != nil {
 		log.Fatalf("Failed to generate default EC key: %v", err)
 	}

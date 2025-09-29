@@ -1,19 +1,18 @@
-package crypto
+package common
 
 import (
 	"fmt"
 	"log"
 	"strconv"
 	"strings"
-	"tesseract/configs"
 	"time"
 )
 
 type StandardKeyOperations struct {
-	securityConfig *configs.SecurityConfig
+	securityConfig *SecurityConfig
 }
 
-func NewStandardKeyOperations(securityConfig *configs.SecurityConfig) *StandardKeyOperations {
+func NewStandardKeyOperations(securityConfig *SecurityConfig) *StandardKeyOperations {
 	return &StandardKeyOperations{securityConfig: securityConfig}
 }
 

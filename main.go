@@ -11,10 +11,9 @@ import (
 
 	configcmd "tesseract/cmd/config"
 	servercmd "tesseract/cmd/server"
-	"tesseract/configs"
+	"tesseract/common"
 
 	"tesseract/cmd/client"
-	"tesseract/crypto"
 )
 
 /// Tesseract Proxy - Implements a standard reverse proxy which exposes multiple
@@ -26,10 +25,10 @@ import (
 
 func main() {
 
-	defaultSecurityConfig := &configs.SecurityConfig{
+	defaultSecurityConfig := &common.SecurityConfig{
 		TokenExpiration: 1 * time.Hour,
 	}
-	defaultKeyOps := crypto.NewStandardKeyOperations(defaultSecurityConfig)
+	defaultKeyOps := common.NewStandardKeyOperations(defaultSecurityConfig)
 
 	app := &cli.Command{
 		Name:  "tesseract",
@@ -58,7 +57,7 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					bindAddr := cmd.String("bind")
-					appConfig := configs.LoadAppConfig()
+					appConfig := common.LoadAppConfig()
 					server := servercmd.NewServer(&servercmd.ServerArgs{
 						BindAddr: bindAddr,
 					}, appConfig)
@@ -118,7 +117,7 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 
 					log.Printf("Client args: %+v", clientArgs)
 
-					appConfig := configs.LoadAppConfig()
+					appConfig := common.LoadAppConfig()
 					clientInstance := client.NewClient(clientArgs, appConfig)
 					return clientInstance.Run()
 				},

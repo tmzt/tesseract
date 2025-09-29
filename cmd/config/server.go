@@ -2,7 +2,7 @@ package config
 
 import (
 	"fmt"
-	"tesseract/configs"
+	"tesseract/common"
 )
 
 type ServerConfigOperations struct{}
@@ -13,7 +13,7 @@ type ServerConfigOperations struct{}
 // 	}
 // }
 
-func (s *ServerConfigOperations) Validate(config *configs.ServerConfig) error {
+func (s *ServerConfigOperations) Validate(config *common.ServerConfig) error {
 	if len(config.HttpEndpoints) == 0 && len(config.TcpEndpoints) == 0 {
 		return fmt.Errorf("no endpoints defined")
 	}
@@ -44,9 +44,9 @@ func (s *ServerConfigOperations) Validate(config *configs.ServerConfig) error {
 	return nil
 }
 
-func (s *ServerConfigOperations) NewDefaultConfig() *configs.ServerConfig {
-	return &configs.ServerConfig{
-		HttpEndpoints: []configs.HttpServerEndpoint{
+func (s *ServerConfigOperations) NewDefaultConfig() *common.ServerConfig {
+	return &common.ServerConfig{
+		HttpEndpoints: []common.HttpServerEndpoint{
 			{
 				Prefix: strPtr("/api/v1"),
 				URL:    strPtr("http://localhost:8081"),
@@ -60,7 +60,7 @@ func (s *ServerConfigOperations) NewDefaultConfig() *configs.ServerConfig {
 				URL:    strPtr("http://localhost:3000"),
 			},
 		},
-		TcpEndpoints: []configs.TcpServerEndpoint{
+		TcpEndpoints: []common.TcpServerEndpoint{
 			{
 				Host:         "localhost",
 				Port:         22,

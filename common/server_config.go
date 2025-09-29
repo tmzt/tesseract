@@ -1,10 +1,9 @@
-package configs
+package common
 
 import (
 	"fmt"
 	"net/url"
 	"strings"
-	"tesseract/common"
 )
 
 type HttpServerEndpoint struct {
@@ -51,7 +50,7 @@ func (c *ServerConfig) ToProxyMap() *ProxyMap {
 
 	for _, endpoint := range c.HttpEndpoints {
 		if endpoint.Prefix != nil && endpoint.URL != nil {
-			proxyMap.Http[*endpoint.Prefix] = common.MustParseURL(*endpoint.URL)
+			proxyMap.Http[*endpoint.Prefix] = MustParseURL(*endpoint.URL)
 		}
 	}
 

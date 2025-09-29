@@ -8,8 +8,6 @@ import (
 	"strings"
 
 	"tesseract/common"
-	"tesseract/configs"
-	"tesseract/crypto"
 )
 
 type ClientArgs struct {
@@ -22,11 +20,11 @@ type ClientArgs struct {
 
 type Client struct {
 	keyOps    common.KeyOperations
-	appConfig *configs.AppConfig
+	appConfig *common.AppConfig
 	args      *ClientArgs
 }
 
-func NewClient(args *ClientArgs, appConfig *configs.AppConfig) *Client {
+func NewClient(args *ClientArgs, appConfig *common.AppConfig) *Client {
 	if args.Endpoint == "" {
 		log.Fatal("Endpoint is required")
 	}
@@ -40,7 +38,7 @@ func NewClient(args *ClientArgs, appConfig *configs.AppConfig) *Client {
 		log.Fatal("AppConfig.Security is required")
 	}
 
-	keyOps := crypto.NewStandardKeyOperations(appConfig.Security)
+	keyOps := common.NewStandardKeyOperations(appConfig.Security)
 
 	return &Client{
 		keyOps:    keyOps,

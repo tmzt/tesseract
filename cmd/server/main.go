@@ -11,8 +11,6 @@ import (
 	"strings"
 
 	"tesseract/common"
-	"tesseract/configs"
-	"tesseract/crypto"
 )
 
 type ServerArgs struct {
@@ -21,13 +19,13 @@ type ServerArgs struct {
 
 type Server struct {
 	keyOps    common.KeyOperations
-	appConfig *configs.AppConfig
-	proxyMap  *configs.ProxyMap
+	appConfig *common.AppConfig
+	proxyMap  *common.ProxyMap
 
 	bindAddr string
 }
 
-func NewServer(args *ServerArgs, appConfig *configs.AppConfig) *Server {
+func NewServer(args *ServerArgs, appConfig *common.AppConfig) *Server {
 	if args.BindAddr == "" {
 		log.Fatal("Bind address is required")
 	}
@@ -44,7 +42,7 @@ func NewServer(args *ServerArgs, appConfig *configs.AppConfig) *Server {
 		log.Fatal("AppConfig.Server is required")
 	}
 
-	keyOps := crypto.NewStandardKeyOperations(appConfig.Security)
+	keyOps := common.NewStandardKeyOperations(appConfig.Security)
 
 	proxyMap := appConfig.Server.ToProxyMap()
 
@@ -152,7 +150,7 @@ func (s *Server) Run() error {
 	})
 
 	fmt.Printf("Tesseract proxy server listening on %s\n", bindAddr)
-	fmt.Printf("Configuration loaded from: %s\n", configs.ServerConfigPath)
+	fmt.Printf("Configuration loaded from: %s\n", common.ServerConfigPath)
 	fmt.Println(serverConfig.Summarize())
 
 	log.Printf("Proxy map: %s\n", s.proxyMap.Summarize())

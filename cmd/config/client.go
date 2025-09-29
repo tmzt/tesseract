@@ -1,6 +1,6 @@
 package config
 
-import "tesseract/configs"
+import "tesseract/common"
 
 type ClientConfigOperations struct{}
 
@@ -10,14 +10,14 @@ type ClientConfigOperations struct{}
 // 	}
 // }
 
-func (cco *ClientConfigOperations) Validate(config *configs.ClientConfig) error {
+func (cco *ClientConfigOperations) Validate(config *common.ClientConfig) error {
 	// Add validation logic if needed
 	return nil
 }
 
-func (cco *ClientConfigOperations) NewDefaultConfig() *configs.ClientConfig {
-	return &configs.ClientConfig{
-		Endpoints: []configs.ClientEndpoint{
+func (cco *ClientConfigOperations) NewDefaultConfig() *common.ClientConfig {
+	return &common.ClientConfig{
+		Endpoints: []common.ClientEndpoint{
 			{
 				ConnectToken:  "ssh-production",
 				AutoReconnect: true,

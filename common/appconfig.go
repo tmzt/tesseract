@@ -1,9 +1,8 @@
-package configs
+package common
 
 import (
 	"log"
 	"os"
-	"tesseract/common"
 )
 
 const (
@@ -21,11 +20,11 @@ type AppConfig struct {
 func LoadAppConfig() *AppConfig {
 	res := &AppConfig{}
 
-	if !common.FileExists(SecurityConfigPath) {
+	if !FileExists(SecurityConfigPath) {
 		log.Fatalf("Security config not found at %s. Please run '%s config gen security' to create default security (private key) file.", os.Args[0], SecurityConfigPath)
 	}
 
-	securityConfig, err := common.LoadConfig[SecurityConfig](SecurityConfigPath)
+	securityConfig, err := LoadConfig[SecurityConfig](SecurityConfigPath)
 	if err != nil {
 		log.Fatalf("Failed to load security config from %s: %v", SecurityConfigPath, err)
 	}
@@ -33,16 +32,16 @@ func LoadAppConfig() *AppConfig {
 	res.Security = securityConfig
 
 	// Load server and client if exists
-	if common.FileExists(ServerConfigPath) {
-		serverConfig, err := common.LoadConfig[ServerConfig](ServerConfigPath)
+	if FileExists(ServerConfigPath) {
+		serverConfig, err := LoadConfig[ServerConfig](ServerConfigPath)
 		if err != nil {
 			log.Fatalf("Failed to load server config from %s: %v", ServerConfigPath, err)
 		}
 		res.Server = serverConfig
 	}
 
-	if common.FileExists(ClientConfigPath) {
-		clientConfig, err := common.LoadConfig[ClientConfig](ClientConfigPath)
+	if FileExists(ClientConfigPath) {
+		clientConfig, err := LoadConfig[ClientConfig](ClientConfigPath)
 		if err != nil {
 			log.Fatalf("Failed to load client config from %s: %v", ClientConfigPath, err)
 		}
