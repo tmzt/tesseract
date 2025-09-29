@@ -11,8 +11,9 @@ import (
 	"os"
 	"strings"
 
-	"gopkg.in/yaml.v3"
 	configpkg "tesseract/cmd/config"
+
+	"gopkg.in/yaml.v3"
 )
 
 type ProxyMap struct {
@@ -149,16 +150,23 @@ func handleHTTP(w http.ResponseWriter, r *http.Request) {
 
 // Main entry point for the server command
 func Main(args []string) error {
-	// Default config path
+	// Default config path and bind address
 	configPath := ".tesseract/server.yaml"
+	bindAddr := ":8443"
 
-	// Parse arguments for custom config path
+	// Parse arguments
 	for i, arg := range args {
 		if arg == "--config" || arg == "-c" {
 			if i+1 < len(args) {
 				configPath = args[i+1]
 			} else {
 				log.Fatalf("--config flag requires a value")
+			}
+		} else if arg == "--bind" || arg == "-b" {
+			if i+1 < len(args) {
+				bindAddr = args[i+1]
+			} else {
+				log.Fatalf("--bind flag requires a value")
 			}
 		}
 	}
@@ -173,7 +181,7 @@ func Main(args []string) error {
 		}
 	})
 
-	fmt.Println("Tesseract proxy server listening on :8443")
+	fmt.Printf("Tesseract proxy server listening on %s\n", bindAddr)
 	fmt.Printf("Configuration loaded from: %s\n", configPath)
 	fmt.Println("HTTP endpoints configured:")
 	for prefix, url := range proxyMap.Http {
@@ -184,6 +192,6 @@ func Main(args []string) error {
 		fmt.Printf("  %s -> %s:%d\n", token, endpoint.Host, endpoint.Port)
 	}
 
-	log.Fatal(http.ListenAndServe(":8443", nil))
+	log.Fatal(http.ListenAndServe(bindAddr, nil))
 	return nil
 }

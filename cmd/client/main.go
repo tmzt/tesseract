@@ -11,20 +11,37 @@ import (
 
 // Main entry point for the client command
 func Main(args []string) error {
-	if len(args) < 4 {
+	verbose := false
+
+	// Parse flags
+	filteredArgs := []string{}
+	for _, arg := range args {
+		if arg == "--verbose" || arg == "-v" {
+			verbose = true
+		} else {
+			filteredArgs = append(filteredArgs, arg)
+		}
+	}
+
+	if len(filteredArgs) < 4 {
 		return fmt.Errorf("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>")
 	}
 
-	endpoint := args[0]
-	localPort := args[1]
-	connectToken := args[2]
-	signedToken := args[3]
+	endpoint := filteredArgs[0]
+	localPort := filteredArgs[1]
+	connectToken := filteredArgs[2]
+	signedToken := filteredArgs[3]
 
-	return runClient(endpoint, localPort, connectToken, signedToken)
+	if verbose {
+		log.Printf("Starting client with verbose logging enabled")
+		log.Printf("Endpoint: %s, Local Port: %s, Token: %s", endpoint, localPort, connectToken)
+	}
+
+	return runClient(endpoint, localPort, connectToken, signedToken, verbose)
 }
 
 // runClient establishes a tunnel through the proxy server to a backend service
-func runClient(endpoint, localPort, connectToken, signedToken string) error {
+func runClient(endpoint, localPort, connectToken, signedToken string, verbose bool) error {
 	// Validate local port
 	port, err := strconv.Atoi(localPort)
 	if err != nil {
@@ -43,6 +60,10 @@ func runClient(endpoint, localPort, connectToken, signedToken string) error {
 
 	log.Printf("Tesseract client listening on 127.0.0.1:%d", port)
 	log.Printf("Tunneling to %s via connect token: %s", endpoint, connectToken)
+
+	if verbose {
+		log.Printf("Verbose logging enabled")
+	}
 
 	for {
 		// Accept incoming connections

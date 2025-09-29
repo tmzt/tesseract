@@ -51,13 +51,22 @@ func Main(args []string) error {
 
 	action := args[0]
 	filename := ".tesseract/server.yaml"
-	if len(args) > 1 {
-		filename = args[1]
+	force := false
+
+	// Parse remaining arguments
+	for i := 1; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--force" || arg == "-f" {
+			force = true
+		} else if filename == ".tesseract/server.yaml" {
+			// First non-flag argument is the filename
+			filename = arg
+		}
 	}
 
 	switch action {
 	case "generate":
-		return generateExampleConfig(filename)
+		return generateExampleConfig(filename, force)
 	case "validate":
 		return validateConfig(filename)
 	default:
@@ -68,9 +77,9 @@ func Main(args []string) error {
 }
 
 // generateExampleConfig creates an example configuration file
-func generateExampleConfig(filename string) error {
-	if configExists(filename) {
-		log.Fatalf("Config file %s already exists. Remove it first if you want to regenerate.", filename)
+func generateExampleConfig(filename string, force bool) error {
+	if !force && configExists(filename) {
+		log.Fatalf("Config file %s already exists. Use --force to overwrite.", filename)
 	}
 
 	// Ensure directory exists
