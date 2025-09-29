@@ -100,11 +100,11 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					clientArgs.Verbose = cmd.Bool("verbose")
 					clientArgs.Endpoint = cmd.String("endpoint")
 
-					connectToken := cmd.StringArg("connection_name")
+					connectionName := cmd.StringArg("connection_name")
 
-					if connectToken != "" && !strings.EqualFold(connectToken, "all") {
-						log.Printf("Using connection name: %s", connectToken)
-						clientArgs.ConnectToken = connectToken
+					if connectionName != "" && !strings.EqualFold(connectionName, "all") {
+						log.Printf("Using connection name: %s", connectionName)
+						clientArgs.ConnectionName = connectionName
 					}
 
 					if v := cmd.IntArg("local_port"); v != 0 {
@@ -112,7 +112,7 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					}
 
 					if v := cmd.StringArg("signed_token"); v != "" {
-						clientArgs.SignedToken = v
+						clientArgs.Token = v
 					}
 
 					log.Printf("Client args: %+v", clientArgs)

@@ -3,7 +3,7 @@ package common
 import "strings"
 
 type ClientEndpoint struct {
-	ConnectToken  string `json:"connect_token," yaml:"connect_token"`
+	Name          string `json:"name," yaml:"name"`
 	AutoReconnect bool   `json:"auto_reconnect," yaml:"auto_reconnect"`
 	LocalPort     int    `json:"local_port," yaml:"local_port"`
 }
@@ -17,7 +17,7 @@ type ClientConfig struct {
 
 func (c *ClientConfig) GetConnectionConfig(connectToken string) *ClientEndpoint {
 	for _, endpoint := range c.Endpoints {
-		if strings.EqualFold(endpoint.ConnectToken, connectToken) {
+		if strings.EqualFold(endpoint.Name, connectToken) {
 			return &endpoint
 		}
 	}

@@ -11,11 +11,11 @@ import (
 )
 
 type ClientArgs struct {
-	Endpoint     string
-	LocalPort    int
-	ConnectToken string
-	SignedToken  string
-	Verbose      bool
+	Endpoint       string
+	LocalPort      int
+	ConnectionName string
+	Token          string
+	Verbose        bool
 }
 
 type Client struct {
@@ -51,7 +51,7 @@ func NewClient(args *ClientArgs, appConfig *common.AppConfig) *Client {
 func (c *Client) Run() error {
 	args := c.args
 
-	connectionToken := args.ConnectToken
+	connectionToken := args.ConnectionName
 	log.Printf("Client.Run(): connection token: %s", connectionToken)
 	if connectionToken == "" {
 		return fmt.Errorf("connect token is required")
@@ -68,8 +68,12 @@ func (c *Client) Run() error {
 		return fmt.Errorf("invalid local port: %d", args.LocalPort)
 	}
 
-	if args.SignedToken == "" && connectionConfig != nil {
-		args.SignedToken = connectionConfig.ConnectToken
+	if args.Token == "" && connectionConfig != nil {
+		token, err := c.keyOps.GenerateToken()
+		if err != nil {
+			return fmt.Errorf("failed to generate token: %v", err)
+		}
+		args.Token = token
 	}
 
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", args.LocalPort))
@@ -79,7 +83,7 @@ func (c *Client) Run() error {
 	defer listener.Close()
 
 	log.Printf("Tesseract client listening on 127.0.0.1:%d", args.LocalPort)
-	log.Printf("Tunneling to %s via connect token: %s", args.Endpoint, args.ConnectToken)
+	log.Printf("Tunneling to %s via connect token: %s", args.Endpoint, args.ConnectionName)
 
 	if args.Verbose {
 		log.Printf("Verbose logging enabled")
@@ -99,7 +103,7 @@ func (c *Client) handleClientConnection(localConn net.Conn) {
 	defer localConn.Close()
 
 	args := c.args
-	proxyConn, err := c.establishTunnel(args.Endpoint, args.ConnectToken, args.SignedToken)
+	proxyConn, err := c.establishTunnel(args.Endpoint, args.ConnectionName, args.Token)
 	if err != nil {
 		log.Printf("Failed to establish tunnel to %s: %v", args.Endpoint, err)
 		return
@@ -130,10 +134,13 @@ func (c *Client) establishTunnel(endpoint, connectToken, signedToken string) (ne
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to proxy: %v", err)
 	}
-	connectRequest := fmt.Sprintf("CONNECT %s:%s HTTP/1.1\r\nHost: %s\r\n\r\n", connectToken, port, connectToken)
+	log.Printf("Connect token: %s", connectToken)
+	log.Printf("Sending token: %s", signedToken)
+	connectRequest := fmt.Sprintf("CONNECT %s:%s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\n\r\n", connectToken, port, connectToken, signedToken)
 	if signedToken != "" {
-		connectRequest = fmt.Sprintf("CONNECT /%s HTTP/1.1\r\nHost: %s\r\n\r\n", signedToken, connectToken)
+		connectRequest = fmt.Sprintf("CONNECT /%s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\n\r\n", connectToken, connectToken, signedToken)
 	}
+	log.Printf("CONNECT request: %s", strings.TrimSpace(connectRequest))
 	_, err = proxyConn.Write([]byte(connectRequest))
 	if err != nil {
 		proxyConn.Close()

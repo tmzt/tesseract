@@ -58,7 +58,10 @@ func NewServer(args *ServerArgs, appConfig *common.AppConfig) *Server {
 func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 	// Use the hostname as the "ConnectToken" and expect the signed token as the path
 	connectToken := r.Host
-	signedToken := r.URL.Path[1:] // Remove leading '/'
+	// signedToken := r.URL.Path[1:] // Remove leading '/'
+
+	authHeader := r.Header.Get("Authorization")
+	signedToken := strings.TrimPrefix(authHeader, "Bearer ")
 
 	log.Printf("CONNECT request for %s with token %s", connectToken, signedToken)
 

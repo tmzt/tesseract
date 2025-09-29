@@ -19,12 +19,12 @@ func (cco *ClientConfigOperations) NewDefaultConfig() *common.ClientConfig {
 	return &common.ClientConfig{
 		Endpoints: []common.ClientEndpoint{
 			{
-				ConnectToken:  "ssh-production",
+				Name:          "ssh-production",
 				AutoReconnect: true,
 				LocalPort:     2222,
 			},
 			{
-				ConnectToken:  "k8s-production",
+				Name:          "k8s-production",
 				AutoReconnect: true,
 				LocalPort:     9443,
 			},

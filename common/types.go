@@ -1,8 +1,8 @@
 package common
 
 type KeyOperations interface {
-	Generate() (string, error)
-	Validate(key string) error
-	VerifySignedString(signed string) error
-	VerifyAccess(signed string) error
+	GenerateKey() (string, error)
+	GenerateToken() (string, error)
+	ValidateKey(key string) error
+	VerifyToken(signed string) error
 }
