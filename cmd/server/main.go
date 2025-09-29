@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"fmt"
@@ -8,11 +8,91 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
-func handleConnect(w http.ResponseWriter, r *http.Request) {
+type HttpEndpoint struct {
+	Prefix *string `json:"prefix," yaml:"prefix"`
+	URL    *string `json:"url," yaml:"url"`
+}
 
+type TcpEndpoint struct {
+	Host         string  `json:"host," yaml:"host"`
+	Port         int     `json:"port," yaml:"port"`
+	ConnectToken *string `json:"connect_token," yaml:"connect_token"`
+	ECPublicKey  *string `json:"ec_public_key," yaml:"ec_public_key"`
+}
+
+type Config struct {
+	HttpEndpoints []HttpEndpoint `json:"http_endpoints," yaml:"http_endpoints"`
+	TcpEndpoints  []TcpEndpoint  `json:"tcp_endpoints," yaml:"tcp_endpoints"`
+}
+
+func (c *Config) toProxyMap() *ProxyMap {
+	proxyMap := &ProxyMap{
+		Http: make(map[string]*url.URL),
+		Tcp:  make(map[string]TcpEndpoint),
+	}
+
+	// Populate HTTP endpoints
+	for _, httpEndpoint := range c.HttpEndpoints {
+		if httpEndpoint.Prefix != nil && httpEndpoint.URL != nil {
+			parsed, err := url.Parse(*httpEndpoint.URL)
+			if err != nil {
+				log.Printf("Invalid URL in config for prefix %s: %v", *httpEndpoint.Prefix, err)
+				continue
+			}
+			proxyMap.Http[*httpEndpoint.Prefix] = parsed
+		}
+	}
+
+	// Populate TCP endpoints
+	for _, tcpEndpoint := range c.TcpEndpoints {
+		if tcpEndpoint.ConnectToken != nil {
+			proxyMap.Tcp[*tcpEndpoint.ConnectToken] = tcpEndpoint
+		}
+	}
+
+	return proxyMap
+}
+
+type ProxyMap struct {
+	Http map[string]*url.URL
+	Tcp  map[string]TcpEndpoint
+}
+
+var config *Config
+var proxyMap *ProxyMap
+
+func loadConfig(filename string) (*Config, error) {
+	data, err := os.ReadFile(filename)
+	if err != nil {
+		return nil, err
+	}
+
+	var config Config
+	err = yaml.Unmarshal(data, &config)
+	if err != nil {
+		return nil, err
+	}
+
+	return &config, nil
+}
+
+func loadServerConfig(configPath string) {
+	var err error
+	config, err = loadConfig(configPath)
+	if err != nil {
+		log.Fatalf("Failed to load config from %s: %v", configPath, err)
+	}
+
+	proxyMap = config.toProxyMap()
+}
+
+func handleConnect(w http.ResponseWriter, r *http.Request) {
 	// Use the hostname as the "ConnectToken" and expect the signed token as the path
 	connectToken := r.Host
 	signedToken := r.URL.Path[1:] // Remove leading '/'
@@ -92,8 +172,23 @@ func handleHTTP(w http.ResponseWriter, r *http.Request) {
 	proxy.ServeHTTP(w, r)
 }
 
-func serve() error {
-	loadServerConfig()
+// Main entry point for the server command
+func Main(args []string) error {
+	// Default config path
+	configPath := ".tesseract/server.yaml"
+
+	// Parse arguments for custom config path
+	for i, arg := range args {
+		if arg == "--config" || arg == "-c" {
+			if i+1 < len(args) {
+				configPath = args[i+1]
+			} else {
+				log.Fatalf("--config flag requires a value")
+			}
+		}
+	}
+
+	loadServerConfig(configPath)
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodConnect {
@@ -103,7 +198,8 @@ func serve() error {
 		}
 	})
 
-	fmt.Println("Tesseract proxy server listening on :8080")
+	fmt.Println("Tesseract proxy server listening on :8443")
+	fmt.Printf("Configuration loaded from: %s\n", configPath)
 	fmt.Println("HTTP endpoints configured:")
 	for prefix, url := range proxyMap.Http {
 		fmt.Printf("  %s -> %s\n", prefix, url.String())

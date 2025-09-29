@@ -1,4 +1,4 @@
-package main
+package client
 
 import (
 	"fmt"
@@ -9,21 +9,35 @@ import (
 	"strings"
 )
 
-// client establishes a tunnel through the proxy server to a backend service
-func client(endpoint, localPort, connectToken, signedToken string) {
+// Main entry point for the client command
+func Main(args []string) error {
+	if len(args) < 4 {
+		return fmt.Errorf("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>")
+	}
+
+	endpoint := args[0]
+	localPort := args[1]
+	connectToken := args[2]
+	signedToken := args[3]
+
+	return runClient(endpoint, localPort, connectToken, signedToken)
+}
+
+// runClient establishes a tunnel through the proxy server to a backend service
+func runClient(endpoint, localPort, connectToken, signedToken string) error {
 	// Validate local port
 	port, err := strconv.Atoi(localPort)
 	if err != nil {
-		log.Fatalf("Invalid local port: %s", localPort)
+		return fmt.Errorf("invalid local port: %s", localPort)
 	}
 	if port < 1 || port > 65535 {
-		log.Fatalf("Local port must be between 1 and 65535, got: %d", port)
+		return fmt.Errorf("local port must be between 1 and 65535, got: %d", port)
 	}
 
 	// Start local listener
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		log.Fatalf("Failed to listen on port %d: %v", port, err)
+		return fmt.Errorf("failed to listen on port %d: %v", port, err)
 	}
 	defer listener.Close()
 

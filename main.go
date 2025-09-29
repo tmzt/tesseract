@@ -3,6 +3,10 @@ package main
 import (
 	"log"
 	"os"
+
+	clientcmd "tesseract/cmd/client"
+	configcmd "tesseract/cmd/config"
+	servercmd "tesseract/cmd/server"
 )
 
 /// Tesseract Proxy - Implements a standard reverse proxy which exposes multiple
@@ -13,7 +17,7 @@ import (
 /// public endpoint, without requiring direct access to the backend services.
 
 func usage() {
-	log.Fatalf("Usage: %s <subcommand> [args...]\n\nSubcommands:\n  serve                                      Start the proxy server\n  client <endpoint> <local_port> <token> <signed_token>  Connect to a service through the proxy\n  config <generate|validate> [filename]     Generate example config or validate existing config\n", os.Args[0])
+	log.Fatalf("Usage: %s <subcommand> [args...]\n\nSubcommands:\n  serve [--config path]                     Start the proxy server\n  client <endpoint> <local_port> <token> <signed_token>  Connect to a service through the proxy\n  config <generate|validate> [filename]     Generate example config or validate existing config\n", os.Args[0])
 }
 
 func main() {
@@ -24,35 +28,24 @@ func main() {
 	}
 
 	subCommand := args[0]
+	subArgs := args[1:]
 
 	switch subCommand {
 	case "serve":
-		// // Load configuration
-		// var err error
-		// config, err = loadConfig("config.yaml")
-		// if err != nil {
-		// 	log.Fatalf("Failed to load config: %v", err)
-		// }
-		serve()
+		err := servercmd.Main(subArgs)
+		if err != nil {
+			log.Fatalf("Server error: %v", err)
+		}
 	case "client":
-		if len(args) < 5 {
-			log.Fatalf("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>")
+		err := clientcmd.Main(subArgs)
+		if err != nil {
+			log.Fatalf("Client error: %v", err)
 		}
-		endpoint := args[1]
-		localPort := args[2]
-		connectToken := args[3]
-		signedToken := args[4]
-		client(endpoint, localPort, connectToken, signedToken)
 	case "config":
-		if len(args) < 2 {
-			log.Fatalf("config command requires an action: generate or validate")
+		err := configcmd.Main(subArgs)
+		if err != nil {
+			log.Fatalf("Config error: %v", err)
 		}
-		action := args[1]
-		filename := "config.yaml"
-		if len(args) > 2 {
-			filename = args[2]
-		}
-		configCommand(action, filename)
 	default:
 		usage()
 	}

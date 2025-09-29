@@ -1,16 +1,14 @@
-package main
+package config
 
 import (
-	"io/ioutil"
 	"log"
-	"net/url"
 	"os"
 
 	"gopkg.in/yaml.v3"
 )
 
 type HttpEndpoint struct {
-	Prefix *string ` json:"prefix," yaml:"prefix"`
+	Prefix *string `json:"prefix," yaml:"prefix"`
 	URL    *string `json:"url," yaml:"url"`
 }
 
@@ -26,89 +24,8 @@ type Config struct {
 	TcpEndpoints  []TcpEndpoint  `json:"tcp_endpoints," yaml:"tcp_endpoints"`
 }
 
-func (c *Config) toProxyMap() *ProxyMap {
-	proxyMap := &ProxyMap{
-		Http: make(map[string]*url.URL),
-		Tcp:  make(map[string]TcpEndpoint),
-	}
-
-	// Populate HTTP endpoints
-	for _, httpEndpoint := range c.HttpEndpoints {
-		if httpEndpoint.Prefix != nil && httpEndpoint.URL != nil {
-			parsed, err := url.Parse(*httpEndpoint.URL)
-			if err != nil {
-				log.Printf("Invalid URL in config for prefix %s: %v", *httpEndpoint.Prefix, err)
-				continue
-			}
-			proxyMap.Http[*httpEndpoint.Prefix] = parsed
-		}
-	}
-
-	// Populate TCP endpoints
-	for _, tcpEndpoint := range c.TcpEndpoints {
-		if tcpEndpoint.ConnectToken != nil {
-			proxyMap.Tcp[*tcpEndpoint.ConnectToken] = tcpEndpoint
-		}
-	}
-
-	return proxyMap
-}
-
-type ProxyMap struct {
-	Http map[string]*url.URL
-	Tcp  map[string]TcpEndpoint
-}
-
-var config *Config
-var proxyMap *ProxyMap
-
 func strPtr(s string) *string {
 	return &s
-}
-
-func mustParseURL(s string) *url.URL {
-	u, err := url.Parse(s)
-	if err != nil {
-		log.Fatalf("Failed to parse URL %s: %v", s, err)
-	}
-	return u
-}
-
-func loadServerConfig() {
-	// Try to load from config file first, fall back to example configuration
-	config, err := loadConfig("config.yaml")
-	if err != nil {
-		log.Fatalf("Failed to load config: %v", err)
-	}
-	setGlobalConfig(config)
-
-	// // Example configuration (fallback)
-	// config = &Config{
-	// 	HttpEndpoints: []HttpEndpoint{
-	// 		{
-	// 			Prefix: strPtr("/service1"),
-	// 			URL:    mustParseURL("http://localhost:8081"),
-	// 		},
-	// 		{
-	// 			Prefix: strPtr("/service2"),
-	// 			URL:    mustParseURL("http://localhost:8082"),
-	// 		},
-	// 	},
-	// 	TcpEndpoints: []TcpEndpoint{
-	// 		{
-	// 			Host:         "localhost",
-	// 			Port:         22,
-	// 			ConnectToken: strPtr("ssh-token"),
-	// 		},
-	// 		{
-	// 			Host:         "localhost",
-	// 			Port:         6443,
-	// 			ConnectToken: strPtr("k8s-token"),
-	// 		},
-	// 	},
-	// }
-
-	proxyMap = config.toProxyMap()
 }
 
 // loadConfig loads configuration from a YAML file
@@ -134,13 +51,7 @@ func saveConfig(filename string, config *Config) error {
 		return err
 	}
 
-	return ioutil.WriteFile(filename, data, 0644)
-}
-
-// setGlobalConfig sets the global config and proxyMap variables
-func setGlobalConfig(c *Config) {
-	config = c
-	proxyMap = config.toProxyMap()
+	return os.WriteFile(filename, data, 0644)
 }
 
 // configExists checks if a config file exists
@@ -149,22 +60,43 @@ func configExists(filename string) bool {
 	return err == nil
 }
 
-// configCommand handles config-related subcommands
-func configCommand(action, filename string) {
+// Main entry point for the config command
+func Main(args []string) error {
+	if len(args) < 1 {
+		log.Fatalf("config command requires an action: generate or validate")
+	}
+
+	action := args[0]
+	filename := ".tesseract/server.yaml"
+	if len(args) > 1 {
+		filename = args[1]
+	}
+
 	switch action {
 	case "generate":
-		generateExampleConfig(filename)
+		return generateExampleConfig(filename)
 	case "validate":
-		validateConfig(filename)
+		return validateConfig(filename)
 	default:
 		log.Fatalf("Unknown config action: %s. Use 'generate' or 'validate'", action)
 	}
+
+	return nil
 }
 
 // generateExampleConfig creates an example configuration file
-func generateExampleConfig(filename string) {
+func generateExampleConfig(filename string) error {
 	if configExists(filename) {
 		log.Fatalf("Config file %s already exists. Remove it first if you want to regenerate.", filename)
+	}
+
+	// Ensure directory exists
+	dir := filename[:len(filename)-len("/server.yaml")]
+	if dir == ".tesseract" {
+		err := os.MkdirAll(dir, 0755)
+		if err != nil {
+			return err
+		}
 	}
 
 	exampleConfig := &Config{
@@ -204,14 +136,15 @@ func generateExampleConfig(filename string) {
 
 	err := saveConfig(filename, exampleConfig)
 	if err != nil {
-		log.Fatalf("Failed to save example config: %v", err)
+		return err
 	}
 
 	log.Printf("Example configuration saved to %s", filename)
+	return nil
 }
 
 // validateConfig validates a configuration file
-func validateConfig(filename string) {
+func validateConfig(filename string) error {
 	if !configExists(filename) {
 		log.Fatalf("Config file %s does not exist", filename)
 	}
@@ -252,4 +185,6 @@ func validateConfig(filename string) {
 	log.Printf("Config file %s is valid", filename)
 	log.Printf("  HTTP endpoints: %d", len(config.HttpEndpoints))
 	log.Printf("  TCP endpoints: %d", len(config.TcpEndpoints))
+
+	return nil
 }
