@@ -80,49 +80,7 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					return clientcmd.Main(args)
 				},
 			},
-			{
-				Name:  "config",
-				Usage: "Manage configuration files",
-				Subcommands: []*cli.Command{
-					{
-						Name:      "generate",
-						Usage:     "Generate example configuration file",
-						ArgsUsage: "[filename]",
-						Flags: []cli.Flag{
-							&cli.BoolFlag{
-								Name:    "force",
-								Aliases: []string{"f"},
-								Usage:   "Overwrite existing configuration file",
-							},
-						},
-						Action: func(ctx *cli.Context) error {
-							filename := ".tesseract/server.yaml"
-							if ctx.NArg() > 0 {
-								filename = ctx.Args().Get(0)
-							}
-
-							args := []string{"generate", filename}
-							if ctx.Bool("force") {
-								args = append(args, "--force")
-							}
-
-							return configcmd.Main(args)
-						},
-					},
-					{
-						Name:      "validate",
-						Usage:     "Validate configuration file",
-						ArgsUsage: "[filename]",
-						Action: func(ctx *cli.Context) error {
-							filename := ".tesseract/server.yaml"
-							if ctx.NArg() > 0 {
-								filename = ctx.Args().Get(0)
-							}
-							return configcmd.Main([]string{"validate", filename})
-						},
-					},
-				},
-			},
+			configcmd.ConfigCommand(),
 		},
 	}
 
