@@ -8,74 +8,63 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"os"
 	"strings"
 
-	"gopkg.in/yaml.v3"
-
+	"tesseract/common"
 	"tesseract/configs"
+	"tesseract/crypto"
 )
 
-type ProxyMap struct {
-	Http map[string]*url.URL
-	Tcp  map[string]configs.TcpServerEndpoint
+type ServerArgs struct {
+	BindAddr string
 }
 
-var serverConfig *configs.ServerConfig
-var proxyMap *ProxyMap
+type Server struct {
+	keyOps    common.KeyOperations
+	appConfig *configs.AppConfig
+	proxyMap  *configs.ProxyMap
 
-func configToProxyMap(c *configs.ServerConfig) *ProxyMap {
-	proxyMap := &ProxyMap{
-		Http: make(map[string]*url.URL),
-		Tcp:  make(map[string]configs.TcpServerEndpoint),
-	}
-
-	// Populate HTTP endpoints
-	for _, httpEndpoint := range c.HttpEndpoints {
-		if httpEndpoint.Prefix != nil && httpEndpoint.URL != nil {
-			parsed, err := url.Parse(*httpEndpoint.URL)
-			if err != nil {
-				log.Printf("Invalid URL in config for prefix %s: %v", *httpEndpoint.Prefix, err)
-				continue
-			}
-			proxyMap.Http[*httpEndpoint.Prefix] = parsed
-		}
-	}
-
-	// Populate TCP endpoints
-	for _, tcpEndpoint := range c.TcpEndpoints {
-		if tcpEndpoint.ConnectToken != nil {
-			proxyMap.Tcp[*tcpEndpoint.ConnectToken] = tcpEndpoint
-		}
-	}
-
-	return proxyMap
+	bindAddr string
 }
 
-func loadAndSetServerConfig(configPath string) {
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		log.Fatalf("Failed to load config from %s: %v", configPath, err)
+func NewServer(args *ServerArgs, appConfig *configs.AppConfig) *Server {
+	if args.BindAddr == "" {
+		log.Fatal("Bind address is required")
 	}
 
-	var config configs.ServerConfig
-	err = yaml.Unmarshal(data, &config)
-	if err != nil {
-		log.Fatalf("Failed to parse config from %s: %v", configPath, err)
+	if appConfig == nil {
+		log.Fatal("AppConfig is required")
 	}
 
-	serverConfig = &config
-	proxyMap = configToProxyMap(serverConfig)
+	if appConfig.Security == nil {
+		log.Fatal("AppConfig.Security is required")
+	}
+
+	if appConfig.Server == nil {
+		log.Fatal("AppConfig.Server is required")
+	}
+
+	keyOps := crypto.NewStandardKeyOperations(appConfig.Security)
+
+	proxyMap := appConfig.Server.ToProxyMap()
+
+	return &Server{
+		keyOps:    keyOps,
+		appConfig: appConfig,
+		proxyMap:  proxyMap,
+
+		bindAddr: args.BindAddr,
+	}
 }
 
-func handleConnect(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 	// Use the hostname as the "ConnectToken" and expect the signed token as the path
 	connectToken := r.Host
 	signedToken := r.URL.Path[1:] // Remove leading '/'
 
 	log.Printf("CONNECT request for %s with token %s", connectToken, signedToken)
 
-	tcpEndpoint, exists := proxyMap.Tcp[connectToken]
+	tcpEndpoint, exists := s.proxyMap.Tcp[connectToken]
 	if !exists {
 		log.Printf("No TCP endpoint found for token: %s", connectToken)
 		http.Error(w, "Invalid request", http.StatusBadRequest)
@@ -113,12 +102,12 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 	io.Copy(clientConn, destConn)
 }
 
-func handleHTTP(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// Find the matching service based on path prefix
 	var targetURL *url.URL
 	var matchedPrefix string
 
-	for prefix, serviceURL := range proxyMap.Http {
+	for prefix, serviceURL := range s.proxyMap.Http {
 		if len(prefix) > len(matchedPrefix) && (prefix == "/" || r.URL.Path == prefix || strings.HasPrefix(r.URL.Path, prefix+"/")) {
 			targetURL = serviceURL
 			matchedPrefix = prefix
@@ -149,48 +138,23 @@ func handleHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // Main entry point for the server command
-func Main(args []string) error {
-	// Default config path and bind address
-	configPath := ".tesseract/server.yaml"
-	bindAddr := ":8443"
-
-	// Parse arguments
-	for i, arg := range args {
-		if arg == "--config" || arg == "-c" {
-			if i+1 < len(args) {
-				configPath = args[i+1]
-			} else {
-				log.Fatalf("--config flag requires a value")
-			}
-		} else if arg == "--bind" || arg == "-b" {
-			if i+1 < len(args) {
-				bindAddr = args[i+1]
-			} else {
-				log.Fatalf("--bind flag requires a value")
-			}
-		}
-	}
-
-	loadAndSetServerConfig(configPath)
+func (s *Server) Run() error {
+	bindAddr := s.bindAddr
+	serverConfig := s.appConfig.Server
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodConnect {
-			handleConnect(w, r)
+			s.handleConnect(w, r)
 		} else {
-			handleHTTP(w, r)
+			s.handleHTTP(w, r)
 		}
 	})
 
 	fmt.Printf("Tesseract proxy server listening on %s\n", bindAddr)
-	fmt.Printf("Configuration loaded from: %s\n", configPath)
-	fmt.Println("HTTP endpoints configured:")
-	for prefix, url := range proxyMap.Http {
-		fmt.Printf("  %s -> %s\n", prefix, url.String())
-	}
-	fmt.Println("TCP endpoints configured:")
-	for token, endpoint := range proxyMap.Tcp {
-		fmt.Printf("  %s -> %s:%d\n", token, endpoint.Host, endpoint.Port)
-	}
+	fmt.Printf("Configuration loaded from: %s\n", configs.ServerConfigPath)
+	fmt.Println(serverConfig.Summarize())
+
+	log.Printf("Proxy map: %s\n", s.proxyMap.Summarize())
 
 	log.Fatal(http.ListenAndServe(bindAddr, nil))
 	return nil

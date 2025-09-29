@@ -7,7 +7,6 @@ import (
 
 	"github.com/urfave/cli/v2"
 
-	clientcmd "tesseract/cmd/client"
 	configcmd "tesseract/cmd/config"
 	servercmd "tesseract/cmd/server"
 	"tesseract/configs"
@@ -55,15 +54,19 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					},
 				},
 				Action: func(ctx *cli.Context) error {
-					configPath := ctx.String("config")
 					bindAddr := ctx.String("bind")
-					return servercmd.Main([]string{"--config", configPath, "--bind", bindAddr})
+					appConfig := configs.LoadAppConfig()
+					server := servercmd.NewServer(&servercmd.ServerArgs{
+						BindAddr: bindAddr,
+					}, appConfig)
+					return server.Run()
 				},
 			},
 			{
-				Name:      "client",
-				Usage:     "Connect to a service through the proxy",
-				ArgsUsage: "<endpoint> <local_port> <token> <signed_token>",
+				Name:  "client",
+				Usage: "Connect to a service through the proxy",
+				// ArgsUsage: "<endpoint> <local_port> <token> <signed_token>",
+				ArgsUsage: "<connection or all>",
 				Flags: []cli.Flag{
 					&cli.BoolFlag{
 						Name:    "verbose",
@@ -72,22 +75,29 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 					},
 				},
 				Action: func(ctx *cli.Context) error {
-					if ctx.NArg() < 4 {
-						return cli.Exit("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>", 1)
-					}
+					// if ctx.NArg() < 4 {
+					// 	return cli.Exit("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>", 1)
+					// }
 
-					args := []string{
-						ctx.Args().Get(0), // endpoint
-						ctx.Args().Get(1), // local_port
-						ctx.Args().Get(2), // token
-						ctx.Args().Get(3), // signed_token
-					}
+					// args := []string{
+					// 	ctx.Args().Get(0), // endpoint
+					// 	ctx.Args().Get(1), // local_port
+					// 	ctx.Args().Get(2), // token
+					// 	ctx.Args().Get(3), // signed_token
+					// }
 
-					if ctx.Bool("verbose") {
-						args = append([]string{"--verbose"}, args...)
-					}
+					// if ctx.Bool("verbose") {
+					// 	args = append([]string{"--verbose"}, args...)
+					// }
 
-					return clientcmd.Main(args)
+					// return clientcmd.Main(args)
+
+					// client := clientcmd.NewClient(&clientcmd.ClientArgs{
+					// 	Verbose: ctx.Bool("verbose"),
+					// })
+					// return client.Main(ctx.Args().Slice())
+					panic("Client command not yet implemented")
+					return nil
 				},
 			},
 			configcmd.ConfigCommand(defaultKeyOps),

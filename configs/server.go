@@ -29,7 +29,21 @@ type ProxyMap struct {
 	Tcp  map[string]TcpServerEndpoint
 }
 
-func (c *ServerConfig) ProxyMap() *ProxyMap {
+func (c *ServerConfig) Summarize() string {
+	var sb strings.Builder
+	sb.WriteString("Server Configuration Summary:\n")
+	sb.WriteString("HTTP Endpoints:\n")
+	for i, endpoint := range c.HttpEndpoints {
+		sb.WriteString(fmt.Sprintf("  %d. Prefix: %v, URL: %v\n", i+1, endpoint.Prefix, endpoint.URL))
+	}
+	sb.WriteString("TCP Endpoints:\n")
+	for i, endpoint := range c.TcpEndpoints {
+		sb.WriteString(fmt.Sprintf("  %d. Host: %s, Port: %d, Connect Token: %v\n", i+1, endpoint.Host, endpoint.Port, endpoint.ConnectToken))
+	}
+	return sb.String()
+}
+
+func (c *ServerConfig) ToProxyMap() *ProxyMap {
 	proxyMap := &ProxyMap{
 		Http: make(map[string]*url.URL),
 		Tcp:  make(map[string]TcpServerEndpoint),
@@ -42,22 +56,24 @@ func (c *ServerConfig) ProxyMap() *ProxyMap {
 	}
 
 	for _, endpoint := range c.TcpEndpoints {
-		proxyMap.Tcp[endpoint.Host] = endpoint
+		if endpoint.ConnectToken != nil {
+			proxyMap.Tcp[*endpoint.ConnectToken] = endpoint
+		}
 	}
 
 	return proxyMap
 }
 
-func (c *ServerConfig) Summarize() string {
+func (pm *ProxyMap) Summarize() string {
 	var sb strings.Builder
-	sb.WriteString("Server Configuration Summary:\n")
+	sb.WriteString("Proxy Map Summary:\n")
 	sb.WriteString("HTTP Endpoints:\n")
-	for i, endpoint := range c.HttpEndpoints {
-		sb.WriteString(fmt.Sprintf("  %d. Prefix: %v, URL: %v\n", i+1, endpoint.Prefix, endpoint.URL))
+	for prefix, url := range pm.Http {
+		sb.WriteString(fmt.Sprintf("  Prefix: %s -> URL: %s\n", prefix, url.String()))
 	}
 	sb.WriteString("TCP Endpoints:\n")
-	for i, endpoint := range c.TcpEndpoints {
-		sb.WriteString(fmt.Sprintf("  %d. Host: %s, Port: %d, Connect Token: %v\n", i+1, endpoint.Host, endpoint.Port, endpoint.ConnectToken))
+	for token, endpoint := range pm.Tcp {
+		sb.WriteString(fmt.Sprintf("  Connect Token: %s -> Host: %s, Port: %d\n", token, endpoint.Host, endpoint.Port))
 	}
 	return sb.String()
 }
