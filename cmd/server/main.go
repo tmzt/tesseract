@@ -12,29 +12,21 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+	configpkg "tesseract/cmd/config"
 )
 
-type HttpEndpoint struct {
-	Prefix *string `json:"prefix," yaml:"prefix"`
-	URL    *string `json:"url," yaml:"url"`
+type ProxyMap struct {
+	Http map[string]*url.URL
+	Tcp  map[string]configpkg.TcpServerEndpoint
 }
 
-type TcpEndpoint struct {
-	Host         string  `json:"host," yaml:"host"`
-	Port         int     `json:"port," yaml:"port"`
-	ConnectToken *string `json:"connect_token," yaml:"connect_token"`
-	ECPublicKey  *string `json:"ec_public_key," yaml:"ec_public_key"`
-}
+var serverConfig *configpkg.ServerConfig
+var proxyMap *ProxyMap
 
-type Config struct {
-	HttpEndpoints []HttpEndpoint `json:"http_endpoints," yaml:"http_endpoints"`
-	TcpEndpoints  []TcpEndpoint  `json:"tcp_endpoints," yaml:"tcp_endpoints"`
-}
-
-func (c *Config) toProxyMap() *ProxyMap {
+func configToProxyMap(c *configpkg.ServerConfig) *ProxyMap {
 	proxyMap := &ProxyMap{
 		Http: make(map[string]*url.URL),
-		Tcp:  make(map[string]TcpEndpoint),
+		Tcp:  make(map[string]configpkg.TcpServerEndpoint),
 	}
 
 	// Populate HTTP endpoints
@@ -59,37 +51,20 @@ func (c *Config) toProxyMap() *ProxyMap {
 	return proxyMap
 }
 
-type ProxyMap struct {
-	Http map[string]*url.URL
-	Tcp  map[string]TcpEndpoint
-}
-
-var config *Config
-var proxyMap *ProxyMap
-
-func loadConfig(filename string) (*Config, error) {
-	data, err := os.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-
-	var config Config
-	err = yaml.Unmarshal(data, &config)
-	if err != nil {
-		return nil, err
-	}
-
-	return &config, nil
-}
-
-func loadServerConfig(configPath string) {
-	var err error
-	config, err = loadConfig(configPath)
+func loadAndSetServerConfig(configPath string) {
+	data, err := os.ReadFile(configPath)
 	if err != nil {
 		log.Fatalf("Failed to load config from %s: %v", configPath, err)
 	}
 
-	proxyMap = config.toProxyMap()
+	var config configpkg.ServerConfig
+	err = yaml.Unmarshal(data, &config)
+	if err != nil {
+		log.Fatalf("Failed to parse config from %s: %v", configPath, err)
+	}
+
+	serverConfig = &config
+	proxyMap = configToProxyMap(serverConfig)
 }
 
 func handleConnect(w http.ResponseWriter, r *http.Request) {
@@ -188,7 +163,7 @@ func Main(args []string) error {
 		}
 	}
 
-	loadServerConfig(configPath)
+	loadAndSetServerConfig(configPath)
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodConnect {

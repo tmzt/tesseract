@@ -7,35 +7,18 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type HttpEndpoint struct {
-	Prefix *string `json:"prefix," yaml:"prefix"`
-	URL    *string `json:"url," yaml:"url"`
-}
-
-type TcpEndpoint struct {
-	Host         string  `json:"host," yaml:"host"`
-	Port         int     `json:"port," yaml:"port"`
-	ConnectToken *string `json:"connect_token," yaml:"connect_token"`
-	ECPublicKey  *string `json:"ec_public_key," yaml:"ec_public_key"`
-}
-
-type Config struct {
-	HttpEndpoints []HttpEndpoint `json:"http_endpoints," yaml:"http_endpoints"`
-	TcpEndpoints  []TcpEndpoint  `json:"tcp_endpoints," yaml:"tcp_endpoints"`
-}
-
 func strPtr(s string) *string {
 	return &s
 }
 
-// loadConfig loads configuration from a YAML file
-func loadConfig(filename string) (*Config, error) {
+// loadServerConfig loads server configuration from a YAML file
+func loadServerConfig(filename string) (*ServerConfig, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
 
-	var config Config
+	var config ServerConfig
 	err = yaml.Unmarshal(data, &config)
 	if err != nil {
 		return nil, err
@@ -44,8 +27,8 @@ func loadConfig(filename string) (*Config, error) {
 	return &config, nil
 }
 
-// saveConfig saves configuration to a YAML file
-func saveConfig(filename string, config *Config) error {
+// saveServerConfig saves server configuration to a YAML file
+func saveServerConfig(filename string, config *ServerConfig) error {
 	data, err := yaml.Marshal(config)
 	if err != nil {
 		return err
@@ -99,8 +82,8 @@ func generateExampleConfig(filename string) error {
 		}
 	}
 
-	exampleConfig := &Config{
-		HttpEndpoints: []HttpEndpoint{
+	exampleConfig := &ServerConfig{
+		HttpEndpoints: []HttpServerEndpoint{
 			{
 				Prefix: strPtr("/api/v1"),
 				URL:    strPtr("http://localhost:8081"),
@@ -114,7 +97,7 @@ func generateExampleConfig(filename string) error {
 				URL:    strPtr("http://localhost:3000"),
 			},
 		},
-		TcpEndpoints: []TcpEndpoint{
+		TcpEndpoints: []TcpServerEndpoint{
 			{
 				Host:         "localhost",
 				Port:         22,
@@ -134,7 +117,7 @@ func generateExampleConfig(filename string) error {
 		},
 	}
 
-	err := saveConfig(filename, exampleConfig)
+	err := saveServerConfig(filename, exampleConfig)
 	if err != nil {
 		return err
 	}
@@ -149,7 +132,7 @@ func validateConfig(filename string) error {
 		log.Fatalf("Config file %s does not exist", filename)
 	}
 
-	config, err := loadConfig(filename)
+	config, err := loadServerConfig(filename)
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
