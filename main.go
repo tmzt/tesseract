@@ -25,10 +25,10 @@ import (
 
 func main() {
 
-	defaultSecurityConfig := &common.SecurityConfig{
+	defaultSecrets := &common.Secrets{
 		TokenExpiration: 1 * time.Hour,
 	}
-	defaultKeyOps := common.NewStandardKeyOperations(defaultSecurityConfig)
+	defaultKeyOps := common.NewStandardKeyOperations(defaultSecrets)
 
 	app := &cli.Command{
 		Name:  "tesseract",

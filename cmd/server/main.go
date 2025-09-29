@@ -34,15 +34,15 @@ func NewServer(args *ServerArgs, appConfig *common.AppConfig) *Server {
 		log.Fatal("AppConfig is required")
 	}
 
-	if appConfig.Security == nil {
-		log.Fatal("AppConfig.Security is required")
+	if appConfig.Secrets == nil {
+		log.Fatal("AppConfig.Secrets is required")
 	}
 
 	if appConfig.Server == nil {
 		log.Fatal("AppConfig.Server is required")
 	}
 
-	keyOps := common.NewStandardKeyOperations(appConfig.Security)
+	keyOps := common.NewStandardKeyOperations(appConfig.Secrets)
 
 	proxyMap := appConfig.Server.ToProxyMap()
 

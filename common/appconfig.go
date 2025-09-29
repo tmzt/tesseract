@@ -6,30 +6,30 @@ import (
 )
 
 const (
-	ServerConfigPath   = ".tesseract/server.yaml"
-	ClientConfigPath   = ".tesseract/client.yaml"
-	SecurityConfigPath = ".tesseract/security.yaml"
+	ServerConfigPath  = ".tesseract/server.yaml"
+	ClientConfigPath  = ".tesseract/client.yaml"
+	SecretsConfigPath = ".tesseract/secrets.yaml"
 )
 
 type AppConfig struct {
-	Server   *ServerConfig   `yaml:"server"`
-	Client   *ClientConfig   `yaml:"client"`
-	Security *SecurityConfig `yaml:"security"`
+	Server  *ServerConfig `yaml:"server"`
+	Client  *ClientConfig `yaml:"client"`
+	Secrets *Secrets      `yaml:"secrets"`
 }
 
 func LoadAppConfig() *AppConfig {
 	res := &AppConfig{}
 
-	if !FileExists(SecurityConfigPath) {
-		log.Fatalf("Security config not found at %s. Please run '%s config gen security' to create default security (private key) file.", os.Args[0], SecurityConfigPath)
+	if !FileExists(SecretsConfigPath) {
+		log.Fatalf("Secrets config not found at %s. Please run '%s config gen secrets' to create default secrets (private key) file.", os.Args[0], SecretsConfigPath)
 	}
 
-	securityConfig, err := LoadConfig[SecurityConfig](SecurityConfigPath)
+	secrets, err := LoadConfig[Secrets](SecretsConfigPath)
 	if err != nil {
-		log.Fatalf("Failed to load security config from %s: %v", SecurityConfigPath, err)
+		log.Fatalf("Failed to load secrets config from %s: %v", SecretsConfigPath, err)
 	}
 
-	res.Security = securityConfig
+	res.Secrets = secrets
 
 	// Load server and client if exists
 	if FileExists(ServerConfigPath) {
