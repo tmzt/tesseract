@@ -1,16 +1,19 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
+	"strings"
 	"time"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	configcmd "tesseract/cmd/config"
 	servercmd "tesseract/cmd/server"
 	"tesseract/configs"
 
+	"tesseract/cmd/client"
 	"tesseract/crypto"
 )
 
@@ -28,7 +31,7 @@ func main() {
 	}
 	defaultKeyOps := crypto.NewStandardKeyOperations(defaultSecurityConfig)
 
-	app := &cli.App{
+	app := &cli.Command{
 		Name:  "tesseract",
 		Usage: "A reverse proxy with tunneling support",
 		Description: `Tesseract is a reverse proxy that exposes multiple backend services via a single 
@@ -53,8 +56,8 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 						Usage:   "Address to bind server to",
 					},
 				},
-				Action: func(ctx *cli.Context) error {
-					bindAddr := ctx.String("bind")
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					bindAddr := cmd.String("bind")
 					appConfig := configs.LoadAppConfig()
 					server := servercmd.NewServer(&servercmd.ServerArgs{
 						BindAddr: bindAddr,
@@ -63,48 +66,68 @@ the CONNECT method for services like SSH and Kubernetes API.`,
 				},
 			},
 			{
-				Name:  "client",
-				Usage: "Connect to a service through the proxy",
-				// ArgsUsage: "<endpoint> <local_port> <token> <signed_token>",
-				ArgsUsage: "<connection or all>",
+				Name:      "client",
+				Usage:     "Connect to a service through the proxy",
+				ArgsUsage: "<connection_name> <local_port> <signed_token>",
 				Flags: []cli.Flag{
 					&cli.BoolFlag{
 						Name:    "verbose",
 						Aliases: []string{"v"},
 						Usage:   "Enable verbose logging",
 					},
+					&cli.StringFlag{
+						Name:  "endpoint",
+						Value: "localhost:8443",
+						Usage: "Service endpoint",
+					},
 				},
-				Action: func(ctx *cli.Context) error {
-					// if ctx.NArg() < 4 {
-					// 	return cli.Exit("client command requires 4 arguments: <endpoint> <local_port> <token> <signed_token>", 1)
-					// }
+				Arguments: []cli.Argument{
+					&cli.StringArg{
+						Name: "connection_name",
+						// Usage: "Connection name to connect to, or 'all' to connect to all services (all if omitted)",
+						// Usage: "Authentication token (required)",
+					},
+					&cli.IntArg{
+						Name: "local_port",
+						// Usage: "Local port to listen on (required)",
+					},
+					&cli.StringArg{
+						Name: "signed_token",
+						// Usage: "Signed authentication token (required)",
+					},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					clientArgs := &client.ClientArgs{}
+					clientArgs.Verbose = cmd.Bool("verbose")
+					clientArgs.Endpoint = cmd.String("endpoint")
 
-					// args := []string{
-					// 	ctx.Args().Get(0), // endpoint
-					// 	ctx.Args().Get(1), // local_port
-					// 	ctx.Args().Get(2), // token
-					// 	ctx.Args().Get(3), // signed_token
-					// }
+					connectToken := cmd.StringArg("connection_name")
 
-					// if ctx.Bool("verbose") {
-					// 	args = append([]string{"--verbose"}, args...)
-					// }
+					if connectToken != "" && !strings.EqualFold(connectToken, "all") {
+						log.Printf("Using connection name: %s", connectToken)
+						clientArgs.ConnectToken = connectToken
+					}
 
-					// return clientcmd.Main(args)
+					if v := cmd.IntArg("local_port"); v != 0 {
+						clientArgs.LocalPort = v
+					}
 
-					// client := clientcmd.NewClient(&clientcmd.ClientArgs{
-					// 	Verbose: ctx.Bool("verbose"),
-					// })
-					// return client.Main(ctx.Args().Slice())
-					panic("Client command not yet implemented")
-					return nil
+					if v := cmd.StringArg("signed_token"); v != "" {
+						clientArgs.SignedToken = v
+					}
+
+					log.Printf("Client args: %+v", clientArgs)
+
+					appConfig := configs.LoadAppConfig()
+					clientInstance := client.NewClient(clientArgs, appConfig)
+					return clientInstance.Run()
 				},
 			},
 			configcmd.ConfigCommand(defaultKeyOps),
 		},
 	}
 
-	if err := app.Run(os.Args); err != nil {
+	if err := app.Run(context.Background(), os.Args); err != nil {
 		log.Fatal(err)
 	}
 }

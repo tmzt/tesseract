@@ -143,6 +143,7 @@ func (s *Server) Run() error {
 	serverConfig := s.appConfig.Server
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("Received %s request for %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
 		if r.Method == http.MethodConnect {
 			s.handleConnect(w, r)
 		} else {

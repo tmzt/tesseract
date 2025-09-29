@@ -1,12 +1,13 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 	"tesseract/common"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 type ConfigOperations[T any] interface {
@@ -30,7 +31,7 @@ func makeConfigSubcommand[T any](name, shortName, defaultFilename string, ops Co
 		Aliases: []string{shortName},
 		Usage:   fmt.Sprintf("Manage %s configuration", name),
 		Flags:   []cli.Flag{},
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			makeConfigGenerateSubcommand("generate", name, "gen", defaultFilename, ops),
 			makeConfigValidateSubcommand("validate", name, "v", defaultFilename, ops),
 		},
@@ -49,19 +50,20 @@ func makeConfigGenerateSubcommand[T any](cmdName, name, shortName, defaultFilena
 				Usage:   fmt.Sprintf("Overwrite existing %s configuration file", name),
 			},
 		},
-		Action: func(ctx *cli.Context) error {
+		Action: func(ctx context.Context, cmd *cli.Command) error {
 			filename := defaultFilename
-			if ctx.NArg() > 0 {
-				filename = ctx.Args().Get(0)
-			}
 
-			if ctx.Bool("force") {
+			// if cmd.NArg() > 0 {
+			// 	filename = cmd.Args().Get(0)
+			// }
+
+			if cmd.Bool("force") {
 				// Force flag is set, handle accordingly
 			}
 
 			config := ops.NewDefaultConfig()
 
-			if common.FileExists(filename) && !ctx.Bool("force") {
+			if common.FileExists(filename) && !cmd.Bool("force") {
 				log.Fatalf("Config file %s already exists. Use --force to overwrite.", filename)
 			}
 
@@ -81,10 +83,10 @@ func makeConfigValidateSubcommand[T any](cmdName, name, cmdAlias, defaultFilenam
 		Aliases:   []string{cmdAlias},
 		Usage:     fmt.Sprintf("Validate %s configuration", name),
 		ArgsUsage: "[filename]",
-		Action: func(ctx *cli.Context) error {
+		Action: func(ctx context.Context, cmd *cli.Command) error {
 			filename := defaultFilename
-			if ctx.NArg() > 0 {
-				filename = ctx.Args().Get(0)
+			if cmd.NArg() > 0 {
+				filename = cmd.Args().Get(0)
 			}
 
 			config, err := common.LoadConfig[T](filename)
@@ -113,7 +115,7 @@ func ConfigCommand(keyOps common.KeyOperations) *cli.Command {
 	return &cli.Command{
 		Name:  "config",
 		Usage: "Manage configuration files",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			makeConfigSubcommand("server", "s", ".tesseract/server.yaml", serverConfigOps),
 			makeConfigSubcommand("client", "c", ".tesseract/client.yaml", clientConfigOps),
 			makeConfigSubcommand("security", "sec", ".tesseract/security.yaml", securityConfigOps),
@@ -121,7 +123,7 @@ func ConfigCommand(keyOps common.KeyOperations) *cli.Command {
 			&cli.Command{
 				Name:  "generate",
 				Usage: "Generate example configuration files",
-				Subcommands: []*cli.Command{
+				Commands: []*cli.Command{
 					makeConfigGenerateSubcommand("server", "server", "s", ".tesseract/server.yaml", serverConfigOps),
 					makeConfigGenerateSubcommand("client", "client", "c", ".tesseract/client.yaml", clientConfigOps),
 					makeConfigGenerateSubcommand("security", "security", "sec", ".tesseract/security.yaml", securityConfigOps),
@@ -130,7 +132,7 @@ func ConfigCommand(keyOps common.KeyOperations) *cli.Command {
 			&cli.Command{
 				Name:  "validate",
 				Usage: "Validate configuration files",
-				Subcommands: []*cli.Command{
+				Commands: []*cli.Command{
 					makeConfigValidateSubcommand("server", "server", "s", ".tesseract/server.yaml", serverConfigOps),
 					makeConfigValidateSubcommand("client", "client", "c", ".tesseract/client.yaml", clientConfigOps),
 					makeConfigValidateSubcommand("security", "security", "sec", ".tesseract/security.yaml", securityConfigOps),
