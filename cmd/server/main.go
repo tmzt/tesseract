@@ -76,6 +76,13 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("Establishing tunnel to %s", addr)
 
+	// Validate the JWT token using keyOps
+	if err := s.keyOps.VerifyToken(signedToken); err != nil {
+		log.Printf("Token validation failed: %v", err)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	// Extract target host and port from CONNECT request
 	destConn, err := net.Dial("tcp", addr)
 	if err != nil {
