@@ -110,7 +110,7 @@ func makeConfigValidateSubcommand[T any](cmdName, name, cmdAlias, defaultFilenam
 func ConfigCommand(keyOps common.KeyOperations) *cli.Command {
 	serverConfigOps := &ServerConfigOperations{}
 	clientConfigOps := &ClientConfigOperations{}
-	securityConfigOps := &SecurityConfigOperations{}
+	securityConfigOps := &SecretsConfigOperations{}
 
 	return &cli.Command{
 		Name:  "config",

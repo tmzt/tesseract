@@ -18,10 +18,10 @@ var (
 )
 
 type StandardKeyOperations struct {
-	securityConfig *SecurityConfig
+	securityConfig *SecretsConfig
 }
 
-func NewStandardKeyOperations(securityConfig *SecurityConfig) *StandardKeyOperations {
+func NewStandardKeyOperations(securityConfig *SecretsConfig) *StandardKeyOperations {
 	return &StandardKeyOperations{securityConfig: securityConfig}
 }
 

@@ -1,0 +1,18 @@
+# Ignore everything except source and config needed for build
+.git
+*.md
+*.log
+*.env
+*.local
+*.DS_Store
+*.swp
+*.swo
+*.bak
+*.tmp
+*.out
+*.test
+*.vscode
+node_modules
+vendor
+.tesseract/
+Dockerfile

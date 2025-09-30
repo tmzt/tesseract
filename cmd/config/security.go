@@ -6,23 +6,23 @@ import (
 	"time"
 )
 
-type SecurityConfigOperations struct{}
+type SecretsConfigOperations struct{}
 
-// func NewSecurityConfigOperations(keyOps common.KeyOperations) *SecurityConfigOperations {
-// 	return &SecurityConfigOperations{
+// func NewSecretsConfigOperations(keyOps common.KeyOperations) *SecretsConfigOperations {
+// 	return &SecretsConfigOperations{
 // 		keyOps: keyOps,
 // 	}
 // }
 
-func (sco *SecurityConfigOperations) Validate(config *common.SecurityConfig) error {
+func (sco *SecretsConfigOperations) Validate(config *common.SecretsConfig) error {
 	// if config.TokenExpiration <= 0 {
 	// 	return fmt.Errorf("token_expiration must be positive, got %d", config.TokenExpiration)
 	// }
 	return nil
 }
 
-func (sco *SecurityConfigOperations) NewDefaultConfig() *common.SecurityConfig {
-	res := &common.SecurityConfig{
+func (sco *SecretsConfigOperations) NewDefaultConfig() *common.SecretsConfig {
+	res := &common.SecretsConfig{
 		TokenExpiration: 3600 * time.Second,
 	}
 

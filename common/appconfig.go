@@ -12,9 +12,9 @@ const (
 )
 
 type AppConfig struct {
-	Server  *ServerConfig `yaml:"server"`
-	Client  *ClientConfig `yaml:"client"`
-	Secrets *Secrets      `yaml:"secrets"`
+	Server  *ServerConfig  `yaml:"server"`
+	Client  *ClientConfig  `yaml:"client"`
+	Secrets *SecretsConfig `yaml:"secrets"`
 }
 
 func LoadAppConfig() *AppConfig {
@@ -24,7 +24,7 @@ func LoadAppConfig() *AppConfig {
 		log.Fatalf("Secrets config not found at %s. Please run '%s config gen secrets' to create default secrets (private key) file.", os.Args[0], SecretsConfigPath)
 	}
 
-	secrets, err := LoadConfig[Secrets](SecretsConfigPath)
+	secrets, err := LoadConfig[SecretsConfig](SecretsConfigPath)
 	if err != nil {
 		log.Fatalf("Failed to load secrets config from %s: %v", SecretsConfigPath, err)
 	}

@@ -6,6 +6,10 @@
 
 *.yaml
 
+*.tar
+*.tgz
+*.txz
+
 # Binaries for programs and plugins
 *.exe
 *.exe~

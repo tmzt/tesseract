@@ -25,7 +25,7 @@ import (
 
 func main() {
 
-	defaultSecrets := &common.Secrets{
+	defaultSecrets := &common.SecretsConfig{
 		TokenExpiration: 1 * time.Hour,
 	}
 	defaultKeyOps := common.NewStandardKeyOperations(defaultSecrets)
